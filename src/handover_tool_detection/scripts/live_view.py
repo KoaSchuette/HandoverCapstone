@@ -12,7 +12,7 @@ CAMERA_YAML = HERE.parents[1] / "handover_eye_in_hand" / "config" / "elp_ar0234_
 sys.path.append(str(HERE.parents[1] / "handover_eye_in_hand" / "calibration"))
 from elp_camera import open_camera
 
-CAMERA_INDEX = 0      
+CAMERA_INDEX = 1      
 CAMERA_HEIGHT = 0.45    # MEASURE lens to bench, in metres
 CONF = 0.7
 

@@ -4,7 +4,7 @@ ros2 launch handover_bringup handover.launch.py mode:=mock
 ros2 launch handover_bringup handover.launch.py mode:=real robot_ip:=<robot-ip>
 """
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction
+from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction, TimerAction
 from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
@@ -46,19 +46,22 @@ def launch_setup(context):
     moveit_config = MoveItConfigsBuilder('workcell', package_name='handover_moveit_config').to_moveit_configs()
     servo_params = {'moveit_servo': ParameterBuilder('handover_moveit_config').yaml('config/servo.yaml').to_dict()}
 
+    # Servo only leaves "Waiting to receive robot state update" if a joint state
+    # change arrives AFTER its loop starts. A still URSim or mock arm never changes,
+    # so Servo starts first and the UR driver 5 s later.
     return [
-        robot,
+        Node(package='moveit_servo', executable='servo_node', name='servo_node', output='screen',
+             parameters=[servo_params,
+                         moveit_config.robot_description,
+                         moveit_config.robot_description_semantic,
+                         moveit_config.robot_description_kinematics]),
+        TimerAction(period=5.0, actions=[robot]),
         include('handover_moveit_config', 'move_group.launch.py'),
         include('handover_moveit_config', 'moveit_rviz.launch.py',
                 condition=IfCondition(LaunchConfiguration('use_rviz'))),
         Node(package='handover_motion', executable='planner_node', output='screen'),
         Node(package='handover_hand_tracking', executable='leap_node', output='screen',
              condition=IfCondition(LaunchConfiguration('use_leap'))),
-        Node(package='moveit_servo', executable='servo_node', name='servo_node', output='screen',
-             parameters=[servo_params,
-                         moveit_config.robot_description,
-                         moveit_config.robot_description_semantic,
-                         moveit_config.robot_description_kinematics]),
     ]
 
 

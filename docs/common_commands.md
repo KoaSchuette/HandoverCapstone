@@ -173,6 +173,35 @@ ros2 control switch_controllers --activate forward_position_controller --deactiv
 
 The switch only lasts for the current run. Restarting bringup goes back to the default. With the wrong controller active, Bezier and RViz fail with `Controller is not running`, while Ruckig gives no error and the arm just doesn't move.
 
+## Record a ROS bag
+
+Bags go in `bags/` in the repo root. Run from the repo root, with bringup already running:
+
+```bash
+cd /workspaces/HandoverCapstone
+ros2 bag record -o bags/gohome_real_1 --start-paused --topics \
+  /joint_states \
+  /forward_position_controller/commands \
+  /servo_node/delta_joint_cmds \
+  /servo_node/pose_target_cmds \
+  /servo_node/status \
+  /hand/right \
+  /rosout
+```
+
+1. Wait for `All requested topics are subscribed`.
+2. Click into the bag terminal and press **SPACE** to start recording. Check it prints `Resuming recording.` (SPACE again pauses.)
+3. In another terminal, run the command you want to record, e.g. `ros2 service call /go_home std_srvs/srv/Trigger`.
+4. When the motion is done, press **Ctrl+C** in the bag terminal. The bag can't be opened until you do.
+
+Each bag needs a new name: if the folder already exists, recording fails with `Output folder ... already exists`. Use a new name, or delete the old one with `rm -rf bags/<name>`.
+
+Check what was recorded:
+
+```bash
+ros2 bag info bags/gohome_real_1
+```
+
 ## Handy checks
 
 ```bash

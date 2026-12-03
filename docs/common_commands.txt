@@ -143,6 +143,25 @@ Wrong controller active: Bezier/RViz fail with "Controller is not running";
 Ruckig gives no error, the arm just doesn't move.
 
 
+=== RECORD A ROS BAG ===
+Bags go in bags/ in the repo root. Run from the repo root, with bringup already running.
+
+cd /workspaces/HandoverCapstone
+ros2 bag record -o bags/gohome_real_1 --start-paused --topics /joint_states /forward_position_controller/commands /servo_node/delta_joint_cmds /servo_node/pose_target_cmds /servo_node/status /hand/right /rosout
+
+  1. Wait for "All requested topics are subscribed"
+  2. Click into the bag terminal, press SPACE to start; check it prints "Resuming recording." (SPACE again pauses)
+  3. Other terminal: run the command to record, e.g.
+ros2 service call /go_home std_srvs/srv/Trigger
+  4. When the motion is done, Ctrl+C in the bag terminal (the bag can't be opened until you do)
+
+Each bag needs a new name. "Output folder ... already exists" = use a new name, or delete the old one:
+rm -rf bags/<name>
+
+Check what was recorded:
+ros2 bag info bags/gohome_real_1
+
+
 === HANDY CHECKS ===
 
 ros2 node list

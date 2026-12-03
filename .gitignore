@@ -5,7 +5,7 @@ clips/
 install/
 log/
 tracker_log.txt
-bags/
+
 
 # VS Code local settings
 .vscode

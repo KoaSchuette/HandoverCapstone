@@ -100,6 +100,29 @@ ros2 launch handover_bringup handover.launch.py mode:=mock
 ros2 launch handover_bringup handover.launch.py mode:=real robot_ip:=192.168.1.102
 ```
 
+**URSim (simulated UR5e, no real arm):** URSim runs the real robot's controller software in Docker, so it acts like the real arm, unlike `mock`. Use it to test motion when the arm isn't available.
+
+1. On the **host** (Docker isn't in the container), start URSim:
+
+   ```bash
+   source /opt/ros/jazzy/setup.bash                    # host
+   ros2 run ur_client_library start_ursim.sh -m ur5e   # host; Ctrl+C stops it
+   ```
+
+   If `ur_client_library` isn't found, install it once: `sudo apt install ros-jazzy-ur-client-library`.
+2. Open the teach pendant in a browser on the host: <http://192.168.56.101:6080/vnc.html> (or <http://127.0.0.1:6080/vnc.html>), then click **Connect**.
+3. Power on: click the red button at the bottom left, **ON**, then **START**, and wait for "Normal". Click **Exit**.
+4. First time only: **Program** → **URCaps** → **External Control**, set **Host IP** to `192.168.56.1` (port `50002`), and **Save** the program.
+5. In the container, launch with the URSim IP:
+
+   ```bash
+   ros2 launch handover_bringup handover.launch.py mode:=real robot_ip:=192.168.56.101
+   ```
+
+6. Press **▶ play** on the pendant and wait for `Robot connected to reverse interface` in the launch terminal. Commands work from then on.
+
+Don't jog the arm on the pendant while bringup is running. If you do, restart bringup.
+
 **Template with every argument** (defaults shown; change what you need):
 
 ```bash

@@ -30,8 +30,8 @@ JOINT_TARGETS = {
     'home':         [1.5708, -1.95, 1.91, 3.14, -1.55, -3.14],
     # 'pick_up_home': [-1.5708, -2.05, 2.15, -0.1, 1.55, -3.1],
 }
-HOME_GAIN = 1.0      # rad/s per rad of error
 HOME_MAX_VEL = 0.4   # rad/s
+HOME_DECEL = 0.5     # rad/s^2, braking rate near home
 HOME_ERROR = 0.005     # rad, "close enough"
 
 
@@ -280,7 +280,11 @@ class Planner_node(Node):
             self.get_logger().info('Reached home')
             return
 
-        velocity = np.clip(HOME_GAIN * error, -HOME_MAX_VEL, HOME_MAX_VEL)
+        # Speed the largest joint can still brake from in the distance left,
+        # capped at max speed. All joints move in proportion so they finish together.
+        max_error = np.abs(error).max()
+        speed = min(HOME_MAX_VEL, np.sqrt(2.0 * HOME_DECEL * max_error))
+        velocity = error / max_error * speed
         msg.velocities = velocity.tolist()
         self.jog_pub.publish(msg)
     # ------------------------------------------------------------------

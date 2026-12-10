@@ -20,16 +20,17 @@
 
 //global variables
 // JOG GLOBAL SETTINGS
-const double HOME_MAX_VEL = 0.4;   // rad/s
-const double HOME_DECEL = 0.5;     // rad/s^2
+const double HOME_MAX_VEL = 5;   // rad/s
+const double HOME_DECEL = 2;     // rad/s^2
 const double HOME_ERROR = 0.005;   // rad,
 
 // HANDOVER SETTINGS
-const double DT = 0.02;            // s, timer period (must match the 20ms timer)
+const double DT = 0.01;            // s, timer period (must match the 20ms timer)
 const double MAX_AGE = 0.2;        // s, hand msgs older than this are stale
 
 // Hardcoded Hoem position
 const std::array<double, 6> HOME_POSE = {1.5708, -1.95, 1.91, 3.14, -1.55, -3.14};
+const std::array<double, 6> OBSERVE_POSE = {1.349, -1.942, 1.5708, 5.020, -1.5708, -3.3573};
 // Joint names set by ur5e
 const std::array<std::string, 6> JOINT_NAMES = {
   "shoulder_pan_joint", "shoulder_lift_joint", "elbow_joint",
@@ -47,7 +48,7 @@ struct HandInBase {
 };
 
 
-enum class Mode {IDLE, HOME, HANDOVER};
+enum class Mode {IDLE, HOME, HANDOVER, OBSERVE};
 class MotionNode : public rclcpp::Node
 {
 public:
@@ -61,6 +62,10 @@ public:
     // initialize home trigger        
     home_srv_ = create_service<Trigger>("go_home",
       [this](Trigger::Request::SharedPtr request, Trigger::Response::SharedPtr response) { goHomeCallback(request, response); });
+
+    // initialize observe position trigger
+    observe_srv_ = create_service<Trigger>("go_observe",
+      [this](Trigger::Request::SharedPtr request, Trigger::Response::SharedPtr response) { goObserveCallback(request, response); });
     // initialize handover trigger
     handover_srv_ = create_service<Trigger>("start_handover",
       [this](Trigger::Request::SharedPtr request, Trigger::Response::SharedPtr response) { handoverCallback(request, response); });
@@ -77,7 +82,7 @@ public:
     // Pose publisher (handover)
     pose_pub_ = create_publisher<geometry_msgs::msg::PoseStamped>("/servo_node/pose_target_cmds", 10);
 
-    timer_ = create_wall_timer(20ms, [this]() { step(); });
+    timer_ = create_wall_timer(10ms, [this]() { step(); });
     RCLCPP_INFO(get_logger(), "motion_node started");
 
   }
@@ -123,6 +128,32 @@ private:
       });
     response->success = true;
     response->message = "Moving Home";
+  }
+  void goObserveCallback(const std::shared_ptr<std_srvs::srv::Trigger::Request>/*request*/, std::shared_ptr<std_srvs::srv::Trigger::Response> response)
+  {
+    if (mode_ == Mode::OBSERVE) {
+      response->success = false;
+      response->message = "Already observing";
+      return;
+    }
+    if (!servo_cli_->service_is_ready()) {
+      response->success = false;
+      response->message = "Servo not running";
+      return;
+    }
+    mode_ = Mode::OBSERVE;
+    auto servo_req = std::make_shared<ServoCommandType::Request>();
+    servo_req->command_type = ServoCommandType::Request::POSE;
+    servo_cli_->async_send_request(servo_req,
+      [this](rclcpp::Client<ServoCommandType>::SharedFuture future) {
+        if (future.get()->success) {
+          RCLCPP_INFO(get_logger(), "Switching to observe");
+        } else {
+          RCLCPP_ERROR(get_logger(), "Servo mode switch failed");
+        }
+      });
+    response->success = true;
+    response->message = "Switching to observe";
   }
   void handoverCallback(const std::shared_ptr<std_srvs::srv::Trigger::Request>/*request*/, std::shared_ptr<std_srvs::srv::Trigger::Response> response)
   {
@@ -200,7 +231,37 @@ private:
 
       jog_pub_->publish(msg);
     }
-
+    else if (mode_ == Mode::OBSERVE){
+      if (!joint_states_)return;
+      for (size_t i = 0; i < 6; ++i){
+        auto iterator = std::find(joint_states_->name.begin(),joint_states_->name.end(), JOINT_NAMES[i]);
+        if (iterator == joint_states_->name.end()) {
+          RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 1000, "joint %s missing", JOINT_NAMES[i].c_str());
+          return;
+        }
+        size_t idx = iterator - joint_states_->name.begin();
+        current[i] = joint_states_->position[idx];
+        error[i] = OBSERVE_POSE[i] - current[i];
+        max_error = std::max(max_error, std::abs(error[i]));
+      }
+      
+      msg.header.stamp = now();
+      msg.joint_names.assign(JOINT_NAMES.begin(), JOINT_NAMES.end());
+      if (max_error < HOME_ERROR){
+        msg.velocities.assign(6, 0.0);
+        jog_pub_->publish(msg);
+        mode_ = Mode::IDLE;
+        RCLCPP_INFO(get_logger(), "Reached observe");
+        return;
+      }
+      double speed = std::min(HOME_MAX_VEL, std::sqrt(2.0 * HOME_DECEL * max_error));
+      std::array<double, 6> velocity;
+      for (size_t i = 0; i < 6; ++i) {
+        velocity[i] = error[i] / max_error * speed;
+      }
+      msg.velocities.assign(velocity.begin(), velocity.end());
+      jog_pub_->publish(msg);
+    }
     else if (mode_ == Mode::HANDOVER){
       if (!planner_) return;
 
@@ -281,6 +342,7 @@ private:
   }
   rclcpp::TimerBase::SharedPtr timer_;
   rclcpp::Service<std_srvs::srv::Trigger>::SharedPtr home_srv_;
+  rclcpp::Service<std_srvs::srv::Trigger>::SharedPtr observe_srv_;
   rclcpp::Service<std_srvs::srv::Trigger>::SharedPtr handover_srv_;
   rclcpp::Subscription<handover_interfaces::msg::Hand>::SharedPtr hand_sub_;
   handover_interfaces::msg::Hand::SharedPtr right_hand_;

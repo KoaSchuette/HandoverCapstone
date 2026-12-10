@@ -35,10 +35,10 @@ class Fsm_node(Node):
         # SLM Service
         self.srv = self.create_service(RackPickupTrigger, 'tool_request', self.tool_request_callback,callback_group=self.srv_group)
 
-        # # to start the handover seqence
-        # self.start_cli = self.create_client(Trigger, 'start_handover', callback_group=self.srv)
-        # while not self.start_cli.wait_for_service(timeout_sec=1.0):
-        #     self.get_logger().info('start_handover service not available, waiting...')
+        # to start the handover seqence
+        self.start_cli = self.create_client(Trigger, 'start_handover', callback_group=self.srv)
+        while not self.start_cli.wait_for_service(timeout_sec=1.0):
+            self.get_logger().info('start_handover service not available, waiting...')
 
         # # to stop the handover seqence
         # self.stop_cli = self.create_client(Trigger, 'stop_handover',  callback_group=self.srv)
@@ -49,6 +49,7 @@ class Fsm_node(Node):
         # self.hand_sub = self.create_subscription(Hand, '/right/hand',self.hand_callback, 10)
         # #heart beat timer runs a tick callback every 0.1s
         # self.timer = self.create_timer(0.1, self.tick, callback_group=self.tick_group)
+        self.ruckig_timer = self.create_timer(0.1, self.ruckig_tick, callback_group=self.tick_group)
 
 
     # Tool request callback, called when a tool request is received from the LLM
@@ -76,7 +77,6 @@ class Fsm_node(Node):
                 response.success = False
                 response.message = f'Unknown function {request.function}.'
         return response
-
 
 def main():
     print('Hi from handover_orchestrator.')

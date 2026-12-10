@@ -175,7 +175,7 @@ private:
           RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 1000, "joint %s missing", JOINT_NAMES[i].c_str());
           return;
         }
-        size_t idx = iterator - joint_states_->name.begin();                                                  // 2. as a number
+        size_t idx = iterator - joint_states_->name.begin();
         current[i] = joint_states_->position[idx];
         error[i] = HOME_POSE[i] - current[i];
         max_error = std::max(max_error, std::abs(error[i]));
@@ -268,7 +268,7 @@ private:
     Eigen::Isometry3d T_leap = tf2::transformToEigen(tf);
 
     Eigen::Isometry3d T_palm;
-    tf2::fromMsg(hand.palm_pose, T_palm);          // palm pose in leap frame
+    tf2::fromMsg(hand.palm_pose, T_palm);// palm pose in leap frame
     Eigen::Isometry3d T_palm_base = T_leap * T_palm; // palm pose in base frame
 
     Eigen::Vector3d n_leap(hand.palm_normal.x, hand.palm_normal.y, hand.palm_normal.z);
@@ -276,7 +276,7 @@ private:
     HandInBase out;
     out.position = T_palm_base.translation();
     out.orientation = Eigen::Quaterniond(T_palm_base.rotation());
-    out.normal = T_leap.linear() * n_leap;           // rotate only, no shift
+    out.normal = T_leap.linear() * n_leap;// rotate only, no shift
     return out;
   }
   rclcpp::TimerBase::SharedPtr timer_;

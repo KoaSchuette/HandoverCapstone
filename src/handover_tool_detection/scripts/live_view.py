@@ -10,9 +10,9 @@ HERE = Path(__file__).resolve().parent      # .../handover_tool_detection/script
 MODEL = str(HERE.parent / "training" / "best.pt")
 CAMERA_YAML = HERE.parents[1] / "handover_eye_in_hand" / "config" / "elp_ar0234_1920x1200.yaml"
 sys.path.append(str(HERE.parents[1] / "handover_eye_in_hand" / "calibration"))
-from elp_camera import open_camera
+from elp_camera import open_camera # type: ignore
 
-CAMERA_INDEX = 1      
+CAMERA_INDEX = 0      
 CAMERA_HEIGHT = 0.45    # MEASURE lens to bench, in metres
 CONF = 0.7
 

@@ -143,7 +143,7 @@ private:
     }
     mode_ = Mode::OBSERVE;
     auto servo_req = std::make_shared<ServoCommandType::Request>();
-    servo_req->command_type = ServoCommandType::Request::POSE;
+    servo_req->command_type = ServoCommandType::Request::JOINT_JOG;
     servo_cli_->async_send_request(servo_req,
       [this](rclcpp::Client<ServoCommandType>::SharedFuture future) {
         if (future.get()->success) {

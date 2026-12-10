@@ -6,7 +6,7 @@
 #include <Eigen/Geometry>
 #include <ruckig/ruckig.hpp>
 
-const double APPROACH_SPEED = 2;
+const double APPROACH_SPEED = 0.05;
 
 enum class PlannerState { IDLE, APPROACH, INSERT, WAIT_FOR_GRAB };
 
@@ -24,9 +24,9 @@ public:
     :otg_(dt), approach_distance_(approach_distance)
     {
         // inp_.max_velocity     = {0.25, 0.25, 0.25, 0.5, 0.5, 0.5};
-        inp_.max_velocity     = {2, 2, 2, 2, 2, 2};
-        inp_.max_acceleration = {2, 2, 2, 2, 2, 2};
-        inp_.max_jerk         = {4.0, 4.0, 4.0, 4.0, 4.0, 4.0};
+        inp_.max_velocity     = {0.4, 0.4, 0.4, 1.0, 1.0, 1.0};
+        inp_.max_acceleration = {1.0, 1.0, 1.0, 2.0, 2.0, 2.0};
+        inp_.max_jerk         = {5.0, 5.0, 5.0, 8.0, 8.0, 8.0};
 
         task_offset_ = Eigen::Quaterniond(Eigen::AngleAxisd(M_PI / 2.0, Eigen::Vector3d::UnitY())); //screw driver flip
     }

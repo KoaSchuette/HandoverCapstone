@@ -162,6 +162,20 @@ Check what was recorded:
 ros2 bag info bags/gohome_real_1
 
 
+=== FORCE SENSOR: LIVE GRAPH ===
+UR5e built-in force sensor, published whenever bringup is running.
+REAL ARM only: mock and URSim don't show real contact forces.
+
+  1. Zero the sensor, with the arm still and nothing touching it:
+ros2 service call /io_and_status_controller/zero_ftsensor std_srvs/srv/Trigger
+
+  2. Open the live graph (x, y, z force in newtons; for torque in N.m, change "force" to "torque"):
+ros2 run rqt_plot rqt_plot /force_torque_sensor_broadcaster/wrench/wrench/force/x /force_torque_sensor_broadcaster/wrench/wrench/force/y /force_torque_sensor_broadcaster/wrench/wrench/force/z
+
+  3. Record the test, from the repo root (new name each time, Ctrl+C when done):
+ros2 bag record -o bags/force_test_1 --topics /force_torque_sensor_broadcaster/wrench /joint_states
+
+
 === HANDY CHECKS ===
 
 ros2 node list

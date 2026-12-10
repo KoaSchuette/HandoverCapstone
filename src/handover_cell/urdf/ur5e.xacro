@@ -82,12 +82,12 @@
             </collision>
 
             <visual>
-                <origin xyz="0 0 -0.010" rpy="0 0 0"/>
+                <origin xyz="0 0 -0.10" rpy="0 0 0"/>
                 <geometry><cylinder radius="0.005" length="0.10"/></geometry>
                 <material name="tool_grey"/>
             </visual>
             <collision>
-                <origin xyz="0 0 -0.010" rpy="0 0 0"/>
+                <origin xyz="0 0 -0.10" rpy="0 0 0"/>
                 <geometry><cylinder radius="0.005" length="0.10"/></geometry>
             </collision>
 
@@ -106,9 +106,11 @@
         <joint name="${tf_prefix}tcp_to_held_tool" type="fixed">
             <parent link="${tf_prefix}tcp"/>
             <child link="${tf_prefix}held_tool"/>
-            <!-- this moves the TF -->
+            <!-- this moves and rotates the tool the TF -->
             <!-- <origin xyz=".10 0 0.005" rpy=" 0 1.5708 0"/> -->
             <origin xyz="0 -0.10 0.005" rpy="1.5708 0 0"/>
+            <!-- this will flip the tool -->
+            <!-- <origin xyz="0 0.10  0.005" rpy="1.5708 0 3.1416"/> -->
         </joint>
 
     </xacro:macro>

@@ -2,6 +2,7 @@
 
 #include <array>
 #include <cmath>
+#include <optional>
 #include <Eigen/Geometry>
 #include <ruckig/ruckig.hpp>
 
@@ -38,7 +39,7 @@ public:
         inp_.current_position = {p_0.x(),p_0.y(),p_0.z(),0.0, 0.0, 0.0};
         state_ = PlannerState::APPROACH;
     }
-    Pose step(const Eigen::Vector3d & p_palm, const Eigen::Quaterniond & q_palm, const Eigen::Vector3d & n_palm)
+    std::optional<Pose> step(const Eigen::Vector3d & p_palm, const Eigen::Quaterniond & q_palm, const Eigen::Vector3d & n_palm)
     {   
         // p_palm --> Palm position and
         // q_palm --> Rotation of the hand in Quaturion format
@@ -60,6 +61,9 @@ public:
         }
 
         auto result = otg_.update(inp_,out_);
+        if (result < 0) {
+            return std::nullopt;   // Ruckig error: don't touch inp_, no new pose
+        }
         Eigen::Vector3d tool_pos(out_.new_position[0], out_.new_position[1], out_.new_position[2]);
         
         if (state_ == PlannerState::APPROACH && (tool_pos - p_via).norm() < 0.02) {

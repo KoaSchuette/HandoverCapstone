@@ -163,7 +163,6 @@ private:
   }
   void step()
   {
-    RCLCPP_INFO_THROTTLE(get_logger(), *get_clock(), 1000, "tick");
     std::array<double, 6> current;
     std::array<double, 6> error;
     control_msgs::msg::JointJog msg;
@@ -219,7 +218,12 @@ private:
       if (hand_ok) {
         auto hand = getHandInBase(*right_hand_);
         if (hand) {
-          last_pose_ = planner_->step(hand->position, hand->orientation, hand->normal);
+          auto pose = planner_->step(hand->position, hand->orientation, hand->normal);
+          if (pose) {
+            last_pose_ = *pose;
+          } else {
+            RCLCPP_ERROR_THROTTLE(get_logger(), *get_clock(), 1000, "Ruckig error, holding last pose");
+          }
         }
       }
 

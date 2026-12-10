@@ -59,7 +59,8 @@ def launch_setup(context):
         include('handover_moveit_config', 'move_group.launch.py'),
         include('handover_moveit_config', 'moveit_rviz.launch.py',
                 condition=IfCondition(LaunchConfiguration('use_rviz'))),
-        Node(package='handover_motion', executable='planner_node', output='screen'),
+        # Node(package='handover_motion', executable='planner_node', output='screen'),  # old Python planner
+        Node(package='handover_motion_cpp', executable='motion_node', output='screen'),
         Node(package='handover_hand_tracking', executable='leap_node', output='screen',
              condition=IfCondition(LaunchConfiguration('use_leap'))),
     ]

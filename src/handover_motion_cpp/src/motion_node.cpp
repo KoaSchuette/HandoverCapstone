@@ -20,8 +20,8 @@
 
 //global variables
 // JOG GLOBAL SETTINGS
-const double HOME_MAX_VEL = 5;   // rad/s
-const double HOME_DECEL = 2;     // rad/s^2
+const double HOME_MAX_VEL = 5;   // rad/s max speed ur5e max speed is 2
+const double HOME_DECEL = 2;     // rad/s raise to make decel slope
 const double HOME_ERROR = 0.005;   // rad,
 
 // HANDOVER SETTINGS
